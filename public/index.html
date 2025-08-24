@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Super AI Chatbox</title>
+<style>
+  body { font-family: Arial; display: flex; flex-direction: column; align-items: center; padding:20px; transition: background-color 0.3s,color 0.3s;}
+  #chat { width:500px; height:500px; border-radius:10px; padding:15px; overflow-y:auto; margin-bottom:10px; transition: background-color 0.3s;}
+  .message { padding:8px 12px; border-radius:8px; margin:5px 0; max-width:80%; transition:background-color 0.3s,color 0.3s; }
+  .user { align-self:flex-end; }
+  .bot { align-self:flex-start; }
+  #inputArea { display:flex; width:500px; }
+  #userInput { flex:1; padding:10px; border-radius:5px; border:none; }
+  button { margin-left:5px; padding:10px 15px; border:none; border-radius:5px; cursor:pointer; }
+  #themeToggle { margin-bottom:10px; }
+  body.dark{ background:#202123;color:#dcdcdc;} #chat.dark{background:#343541;} .message.user.dark{background:#10a37f;color:white;} .message.bot.dark{background:#444654;color:white;}
+  body.light{background:#f4f4f9;color:#202123;} #chat.light{background:#e6e6e6;} .message.user.light{background:#10a37f;color:white;} .message.bot.light{background:#dcdcdc;color:#202123;}
+  #suggestions button{margin:3px;background:#10a37f;color:white;} #suggestions button:hover{background:#0f8a6d;}
+  @media screen and (max-width:600px){ #chat,#inputArea{width:95%;} #userInput{padding:8px;} button{padding:8px 12px;} }
+</style>
+</head>
+<body>
+
+<h1>Super AI Chatbox</h1>
+<button id="themeToggle" onclick="toggleTheme()">Switch Theme</button>
+<div id="chat"></div>
+<div id="inputArea">
+  <input type="text" id="userInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter') sendMessage()">
+  <button onclick="sendMessage()">Send</button>
+</div>
+<div id="suggestions">
+  <button onclick="sendPreset('Hello!')">Hello</button>
+  <button onclick="sendPreset('Tell me a joke')">Tell me a joke</button>
+  <button onclick="sendPreset('Explain AI in simple terms')">Explain AI</button>
+</div>
+
+<script>
+const chat=document.getElementById("chat");
+window.onload=()=>{
+  const savedTheme=localStorage.getItem("superAITheme")||"dark";
+  document.body.classList.add(savedTheme);
+  chat.classList.add(savedTheme);
+  const history=localStorage.getItem("superAIChatHistory");
+  if(history) chat.innerHTML=history;
+};
+function toggleTheme(){
+  const body=document.body;
+  if(body.classList.contains("dark")){
+    body.classList.replace("dark","light");
+    chat.classList.replace("dark","light");
+    localStorage.setItem("superAITheme","light");
+  } else{
+    body.classList.replace("light","dark");
+    chat.classList.replace("light","dark");
+    localStorage.setItem("superAITheme","dark");
+  }
+}
+function sendPreset(text){ document.getElementById("userInput").value=text; sendMessage(); }
+function saveChat(){ localStorage.setItem("superAIChatHistory",chat.innerHTML); }
+async function sendMessage(){
+  const input=document.getElementById("userInput");
+  const message=input.value.trim();
+  if(!message) return;
+  const userDiv=document.createElement("div");
+  userDiv.className=`message user ${document.body.classList.contains("dark")?"dark":"light"}`;
+  userDiv.textContent=message;
+  chat.appendChild(userDiv);
+  input.value="";
+  const typingDiv=document.createElement("div");
+  typingDiv.className=`message bot ${document.body.classList.contains("dark")?"dark":"light"}`;
+  typingDiv.textContent="Super AI is typing...";
+  typingDiv.id="typing";
+  chat.appendChild(typingDiv);
+  chat.scrollTop=chat.scrollHeight;
+  const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+  const data=await res.json();
+  typingDiv.remove();
+  const botDiv=document.createElement("div");
+  botDiv.className=`message bot ${document.body.classList.contains("dark")?"dark":"light"}`;
+  botDiv.textContent=data.reply;
+  chat.appendChild(botDiv);
+  chat.scrollTop=chat.scrollHeight;
+  saveChat();
+}
+</script>
+
+</body>
+</html>
